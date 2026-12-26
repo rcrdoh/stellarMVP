@@ -44,9 +44,47 @@ export class InsufficientScopeError extends AppError {
 	}
 }
 
+export class SpendCapExceededError extends AppError {
+	constructor(
+		readonly maxSpendAtomic: number,
+		readonly requestedAtomic: number,
+	) {
+		super(errorCodes.SPEND_CAP_EXCEEDED);
+		this.name = "SpendCapExceededError";
+	}
+}
+
 export class AIServiceUnavailableError extends AppError {
 	constructor(_message = "AI Service unavailable") {
 		super(errorCodes.AI_SERVICE_UNAVAILABLE);
 		this.name = "AIServiceUnavailableError";
+	}
+}
+
+export class WalletNotConnectedError extends AppError {
+	constructor(_message = "Wallet not connected") {
+		super(errorCodes.WALLET_NOT_CONNECTED);
+		this.name = "WalletNotConnectedError";
+	}
+}
+
+export class WalletNotAvailableError extends AppError {
+	constructor(_message = "Wallet provider unavailable") {
+		super(errorCodes.WALLET_NOT_AVAILABLE);
+		this.name = "WalletNotAvailableError";
+	}
+}
+
+export class WalletConnectionRejectedError extends AppError {
+	constructor(_message = "Wallet connection rejected") {
+		super(errorCodes.WALLET_CONNECTION_REJECTED);
+		this.name = "WalletConnectionRejectedError";
+	}
+}
+
+export class WalletProviderUnavailableError extends AppError {
+	constructor(_message = "Wallet provider did not respond") {
+		super(errorCodes.WALLET_PROVIDER_UNAVAILABLE);
+		this.name = "WalletProviderUnavailableError";
 	}
 }

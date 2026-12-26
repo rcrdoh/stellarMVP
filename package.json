@@ -11,11 +11,19 @@
 		"dev": "bun --watch src/index.ts",
 		"format": "biome format --write .",
 		"spec:check": "bun run scripts/validate-openapi.ts",
-		"start": "bun src/index.ts",
-		"test": "bun test"
+		"db:smoke": "bun run scripts/migrate-smoke.ts",
+		"start": "bun run dist/index.js",
+		"start:all": "bun run scripts/start-all.ts",
+		"ui:dev": "bun run scripts/serve-ui.ts",
+		"react:dev": "bun run scripts/serve-react-app.ts",
+		"start:web": "bun run scripts/serve-react-app.ts",
+		"test": "bun --no-env-file test"
 	},
 	"dependencies": {
+		"@creit.tech/stellar-wallets-kit": "^2.7.0",
 		"@fastify/rate-limit": "^11.2.0",
+		"@fontsource/geist-mono": "^5.3.0",
+		"@fontsource/inter": "^5.3.0",
 		"@langchain/langgraph": "^1.4.17",
 		"@langchain/langgraph-checkpoint-mongodb": "^1.4.1",
 		"@langchain/langgraph-checkpoint-postgres": "^1.0.5",
@@ -29,18 +37,25 @@
 		"@x402/fastify": "^2.26.0",
 		"@x402/fetch": "^2.27.0",
 		"@x402/stellar": "^2.27.0",
+		"bun-plugin-tailwind": "^0.1.2",
 		"fastify": "^5.12.1",
 		"ioredis": "^6.0.0",
 		"mongodb": "^6.21.0",
 		"opossum": "^10.0.0",
 		"pg": "^8.23.0",
+		"react": "^19.3.0",
+		"react-dom": "^19.3.0",
 		"stripe": "^22.6.2",
+		"tailwindcss": "^4.3.3",
 		"zod": "^4.4.3"
 	},
 	"devDependencies": {
 		"@biomejs/biome": "^2.5.10",
 		"@types/opossum": "^8.1.9",
 		"@types/pg": "^8.23.1",
+		"@types/react": "^19.3.0",
+		"@types/react-dom": "^19.3.0",
+		"happy-dom": "^20.14.5",
 		"typescript": "^7.0.2"
 	},
 	"engines": {

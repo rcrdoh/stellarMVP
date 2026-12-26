@@ -29,3 +29,5 @@ tests/**/*.js
 .DS_Store
 .idea/
 .vscode/
+.audits/
+audits/

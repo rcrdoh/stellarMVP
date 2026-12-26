@@ -23,9 +23,6 @@
 		},
 		{
 			"name": "agent"
-		},
-		{
-			"name": "frontend"
 		}
 	],
 	"paths": {
@@ -77,9 +74,7 @@
 					"200": {
 						"description": "Agent Console HTML",
 						"content": {
-							"text/html": {
-								"schema": { "type": "string" }
-							}
+							"text/html": { "schema": { "type": "string" } }
 						}
 					}
 				}
@@ -94,9 +89,7 @@
 					"200": {
 						"description": "Agent Console JavaScript",
 						"content": {
-							"application/javascript": {
-								"schema": { "type": "string" }
-							}
+							"application/javascript": { "schema": { "type": "string" } }
 						}
 					}
 				}
@@ -111,9 +104,7 @@
 					"200": {
 						"description": "Agent Console CSS",
 						"content": {
-							"text/css": {
-								"schema": { "type": "string" }
-							}
+							"text/css": { "schema": { "type": "string" } }
 						}
 					}
 				}
@@ -124,16 +115,7 @@
 				"operationId": "getUcpAgentProfile",
 				"tags": ["agent"],
 				"summary": "Get the public UCP agent profile",
-				"responses": {
-					"200": {
-						"description": "UCP platform profile",
-						"content": {
-							"application/json": {
-								"schema": { "$ref": "#/components/schemas/UcpAgentProfile" }
-							}
-						}
-					}
-				}
+				"responses": { "200": { "description": "UCP platform profile" } }
 			}
 		},
 		"/.well-known/ucp": {
@@ -141,16 +123,7 @@
 				"operationId": "getUcpWellKnownProfile",
 				"tags": ["agent"],
 				"summary": "Get the public UCP agent profile",
-				"responses": {
-					"200": {
-						"description": "UCP platform profile",
-						"content": {
-							"application/json": {
-								"schema": { "$ref": "#/components/schemas/UcpAgentProfile" }
-							}
-						}
-					}
-				}
+				"responses": { "200": { "description": "UCP platform profile" } }
 			}
 		},
 		"/v1/health/live": {
@@ -352,54 +325,6 @@
 						"serviceToken": []
 					}
 				]
-			}
-		},
-		"/v1/catalog/ingestions": {
-			"post": {
-				"operationId": "startCatalogIngestion",
-				"tags": ["agent"],
-				"summary": "Start a UCP catalog ingestion",
-				"description": "Starts a bounded in-process ingestion from the configured UCP merchant into the configured Qdrant collection.",
-				"responses": {
-					"202": {
-						"description": "Ingestion queued",
-						"content": {
-							"application/json": {
-								"schema": { "$ref": "#/components/schemas/CatalogIngestionJob" }
-							}
-						}
-					},
-					"401": { "$ref": "#/components/responses/ProblemResponse" }
-				},
-				"security": [{ "serviceToken": [] }]
-			}
-		},
-		"/v1/catalog/ingestions/{ingestionId}": {
-			"get": {
-				"operationId": "getCatalogIngestion",
-				"tags": ["agent"],
-				"summary": "Get catalog ingestion status",
-				"parameters": [
-					{
-						"name": "ingestionId",
-						"in": "path",
-						"required": true,
-						"schema": { "type": "string" }
-					}
-				],
-				"responses": {
-					"200": {
-						"description": "Ingestion status",
-						"content": {
-							"application/json": {
-								"schema": { "$ref": "#/components/schemas/CatalogIngestionJob" }
-							}
-						}
-					},
-					"401": { "$ref": "#/components/responses/ProblemResponse" },
-					"409": { "$ref": "#/components/responses/ProblemResponse" }
-				},
-				"security": [{ "serviceToken": [] }]
 			}
 		},
 		"/v1/agent/search": {
@@ -613,6 +538,393 @@
 				]
 			}
 		},
+		"/v1/agent/shopping": {
+			"post": {
+				"operationId": "agentShopping",
+				"tags": ["agent"],
+				"summary": "Advance a durable shopping conversation",
+				"description": "Drives the Shopping Agent graph for an authenticated agent. `start` begins a conversation under a checkpointed `threadId`; `resume` continues an existing thread with an operator event. Returns the serialized ShoppingState. Requires the agent:shopping scope. Rate limited per agent token.",
+				"requestBody": {
+					"required": true,
+					"content": {
+						"application/json": {
+							"schema": {
+								"$ref": "#/components/schemas/ShoppingConversationTurn"
+							},
+							"examples": {
+								"start": {
+									"value": {
+										"type": "start",
+										"threadId": "conv-42",
+										"input": {
+											"sessionId": "sess-1",
+											"message": "Find wireless headphones under 200 USD"
+										}
+									}
+								}
+							}
+						}
+					}
+				},
+				"responses": {
+					"200": {
+						"description": "Serialized shopping conversation state",
+						"content": {
+							"application/json": {
+								"schema": {
+									"$ref": "#/components/schemas/ShoppingState"
+								}
+							}
+						}
+					},
+					"401": {
+						"description": "RFC 9457 problem response",
+						"content": {
+							"application/problem+json": {
+								"schema": {
+									"$ref": "#/components/schemas/Problem"
+								}
+							}
+						}
+					},
+					"403": {
+						"description": "RFC 9457 problem response",
+						"content": {
+							"application/problem+json": {
+								"schema": {
+									"$ref": "#/components/schemas/Problem"
+								}
+							}
+						}
+					},
+					"422": {
+						"description": "RFC 9457 problem response",
+						"content": {
+							"application/problem+json": {
+								"schema": {
+									"$ref": "#/components/schemas/Problem"
+								}
+							}
+						}
+					},
+					"429": {
+						"description": "RFC 9457 problem response",
+						"content": {
+							"application/problem+json": {
+								"schema": {
+									"$ref": "#/components/schemas/Problem"
+								}
+							}
+						}
+					},
+					"503": {
+						"description": "RFC 9457 problem response",
+						"content": {
+							"application/problem+json": {
+								"schema": {
+									"$ref": "#/components/schemas/Problem"
+								}
+							}
+						}
+					}
+				},
+				"security": [
+					{
+						"agentToken": []
+					}
+				]
+			}
+		},
+		"/v1/agent/chat": {
+			"post": {
+				"operationId": "agentChat",
+				"tags": ["agent"],
+				"summary": "Extract a structured shopping intent from free text",
+				"description": "Runs the LangGraph Discovery Agent to translate an unstructured message into a best-effort ShoppingIntent. Requires the agent:discovery scope. Rate limited per agent token; upstream LLM failures surface as 503.",
+				"requestBody": {
+					"required": true,
+					"content": {
+						"application/json": {
+							"schema": {
+								"$ref": "#/components/schemas/AgentChatRequest"
+							}
+						}
+					}
+				},
+				"responses": {
+					"200": {
+						"description": "Structured intent extracted from the message",
+						"content": {
+							"application/json": {
+								"schema": {
+									"$ref": "#/components/schemas/AgentChatResponse"
+								}
+							}
+						}
+					},
+					"401": {
+						"description": "RFC 9457 problem response",
+						"content": {
+							"application/problem+json": {
+								"schema": {
+									"$ref": "#/components/schemas/Problem"
+								}
+							}
+						}
+					},
+					"403": {
+						"description": "RFC 9457 problem response",
+						"content": {
+							"application/problem+json": {
+								"schema": {
+									"$ref": "#/components/schemas/Problem"
+								}
+							}
+						}
+					},
+					"422": {
+						"description": "RFC 9457 problem response",
+						"content": {
+							"application/problem+json": {
+								"schema": {
+									"$ref": "#/components/schemas/Problem"
+								}
+							}
+						}
+					},
+					"429": {
+						"description": "RFC 9457 problem response",
+						"content": {
+							"application/problem+json": {
+								"schema": {
+									"$ref": "#/components/schemas/Problem"
+								}
+							}
+						}
+					},
+					"503": {
+						"description": "RFC 9457 problem response",
+						"content": {
+							"application/problem+json": {
+								"schema": {
+									"$ref": "#/components/schemas/Problem"
+								}
+							}
+						}
+					}
+				},
+				"security": [
+					{
+						"agentToken": []
+					}
+				]
+			}
+		},
+		"/v1/agent/catalog/search": {
+			"post": {
+				"operationId": "agentCatalogSearch",
+				"tags": ["agent"],
+				"summary": "Search the vector merchant catalog",
+				"description": "Runs a top-K vector retrieval against the Qdrant merchant catalog and returns validated MerchantProduct candidates. All query parameters are sanitized by a strict Zod schema (Audit L2). Requires the agent:search scope. Rate limited per agent token; when Qdrant is unreachable the endpoint serves a deterministic fallback catalog and flags it with `fallback: true`.",
+				"requestBody": {
+					"required": true,
+					"content": {
+						"application/json": {
+							"schema": {
+								"$ref": "#/components/schemas/CatalogSearchRequest"
+							},
+							"examples": {
+								"demo": {
+									"value": {
+										"queryText": "wireless headphones",
+										"category": "electronics",
+										"maxPrice": 250,
+										"minScore": 0.6,
+										"limit": 10
+									}
+								}
+							}
+						}
+					}
+				},
+				"responses": {
+					"200": {
+						"description": "Validated merchant product candidates",
+						"content": {
+							"application/json": {
+								"schema": {
+									"$ref": "#/components/schemas/CatalogSearchResponse"
+								}
+							}
+						}
+					},
+					"401": {
+						"description": "RFC 9457 problem response",
+						"content": {
+							"application/problem+json": {
+								"schema": {
+									"$ref": "#/components/schemas/Problem"
+								}
+							}
+						}
+					},
+					"403": {
+						"description": "RFC 9457 problem response",
+						"content": {
+							"application/problem+json": {
+								"schema": {
+									"$ref": "#/components/schemas/Problem"
+								}
+							}
+						}
+					},
+					"422": {
+						"description": "RFC 9457 problem response",
+						"content": {
+							"application/problem+json": {
+								"schema": {
+									"$ref": "#/components/schemas/Problem"
+								}
+							}
+						}
+					},
+					"429": {
+						"description": "RFC 9457 problem response",
+						"content": {
+							"application/problem+json": {
+								"schema": {
+									"$ref": "#/components/schemas/Problem"
+								}
+							}
+						}
+					},
+					"503": {
+						"description": "RFC 9457 problem response",
+						"content": {
+							"application/problem+json": {
+								"schema": {
+									"$ref": "#/components/schemas/Problem"
+								}
+							}
+						}
+					}
+				},
+				"security": [
+					{
+						"agentToken": []
+					}
+				]
+			}
+		},
+		"/v1/agent/products/rank": {
+			"post": {
+				"operationId": "agentProductsRank",
+				"tags": ["agent"],
+				"summary": "Rank and persist merchant product candidates",
+				"description": "Normalizes, de-duplicates and ranks MerchantProduct candidates retrieved by the vector catalog (Module 6), producing scored ProductOffer records. Prices are converted to base-currency minor units. When a persistence port is configured the session and ranked results are written to the ranked projection; otherwise the response reports `persisted: false`. Requires the agent:search scope.",
+				"requestBody": {
+					"required": true,
+					"content": {
+						"application/json": {
+							"schema": {
+								"$ref": "#/components/schemas/ProductRankingRequest"
+							},
+							"examples": {
+								"demo": {
+									"value": {
+										"sessionId": "11111111-1111-4111-8111-111111111111",
+										"query": "wireless headphones",
+										"topK": 5,
+										"baseCurrency": "USD",
+										"products": [
+											{
+												"id": "prod_1",
+												"merchantId": "merch_a",
+												"title": "Wireless Noise Canceling Headphones",
+												"description": "High fidelity audio headphones",
+												"price": 199.99,
+												"currency": "USD",
+												"category": "electronics",
+												"inStock": true,
+												"metadata": {},
+												"score": 0.91
+											}
+										]
+									}
+								}
+							}
+						}
+					}
+				},
+				"responses": {
+					"200": {
+						"description": "Ranked product offers",
+						"content": {
+							"application/json": {
+								"schema": {
+									"$ref": "#/components/schemas/ProductRankingResponse"
+								}
+							}
+						}
+					},
+					"401": {
+						"description": "RFC 9457 problem response",
+						"content": {
+							"application/problem+json": {
+								"schema": {
+									"$ref": "#/components/schemas/Problem"
+								}
+							}
+						}
+					},
+					"403": {
+						"description": "RFC 9457 problem response",
+						"content": {
+							"application/problem+json": {
+								"schema": {
+									"$ref": "#/components/schemas/Problem"
+								}
+							}
+						}
+					},
+					"422": {
+						"description": "RFC 9457 problem response",
+						"content": {
+							"application/problem+json": {
+								"schema": {
+									"$ref": "#/components/schemas/Problem"
+								}
+							}
+						}
+					},
+					"429": {
+						"description": "RFC 9457 problem response",
+						"content": {
+							"application/problem+json": {
+								"schema": {
+									"$ref": "#/components/schemas/Problem"
+								}
+							}
+						}
+					},
+					"503": {
+						"description": "RFC 9457 problem response",
+						"content": {
+							"application/problem+json": {
+								"schema": {
+									"$ref": "#/components/schemas/Problem"
+								}
+							}
+						}
+					}
+				},
+				"security": [
+					{
+						"agentToken": []
+					}
+				]
+			}
+		},
 		"/v1/payment-quotes": {
 			"post": {
 				"operationId": "createPaymentQuote",
@@ -662,13 +974,21 @@
 						"name": "x-principal-id",
 						"in": "header",
 						"required": true,
-						"schema": { "type": "string", "minLength": 1, "maxLength": 128 }
+						"schema": {
+							"type": "string",
+							"minLength": 1,
+							"maxLength": 128
+						}
 					},
 					{
 						"name": "Idempotency-Key",
 						"in": "header",
 						"required": true,
-						"schema": { "type": "string", "minLength": 8, "maxLength": 128 }
+						"schema": {
+							"type": "string",
+							"minLength": 8,
+							"maxLength": 128
+						}
 					}
 				],
 				"requestBody": {
@@ -686,7 +1006,9 @@
 						"description": "Intent created",
 						"content": {
 							"application/json": {
-								"schema": { "$ref": "#/components/schemas/PaymentIntent" }
+								"schema": {
+									"$ref": "#/components/schemas/PaymentIntent"
+								}
 							}
 						}
 					},
@@ -694,18 +1016,36 @@
 						"description": "Idempotent replay",
 						"content": {
 							"application/json": {
-								"schema": { "$ref": "#/components/schemas/PaymentIntent" }
+								"schema": {
+									"$ref": "#/components/schemas/PaymentIntent"
+								}
 							}
 						}
 					},
-					"400": { "$ref": "#/components/responses/ProblemResponse" },
-					"401": { "$ref": "#/components/responses/ProblemResponse" },
-					"403": { "$ref": "#/components/responses/ProblemResponse" },
-					"404": { "$ref": "#/components/responses/ProblemResponse" },
-					"409": { "$ref": "#/components/responses/ProblemResponse" },
-					"503": { "$ref": "#/components/responses/ProblemResponse" }
+					"400": {
+						"$ref": "#/components/responses/ProblemResponse"
+					},
+					"401": {
+						"$ref": "#/components/responses/ProblemResponse"
+					},
+					"403": {
+						"$ref": "#/components/responses/ProblemResponse"
+					},
+					"404": {
+						"$ref": "#/components/responses/ProblemResponse"
+					},
+					"409": {
+						"$ref": "#/components/responses/ProblemResponse"
+					},
+					"503": {
+						"$ref": "#/components/responses/ProblemResponse"
+					}
 				},
-				"security": [{ "serviceToken": [] }]
+				"security": [
+					{
+						"serviceToken": []
+					}
+				]
 			}
 		},
 		"/v1/payment-intents/{intentId}": {
@@ -718,13 +1058,20 @@
 						"name": "intentId",
 						"in": "path",
 						"required": true,
-						"schema": { "type": "string", "format": "uuid" }
+						"schema": {
+							"type": "string",
+							"format": "uuid"
+						}
 					},
 					{
 						"name": "x-principal-id",
 						"in": "header",
 						"required": true,
-						"schema": { "type": "string", "minLength": 1, "maxLength": 128 }
+						"schema": {
+							"type": "string",
+							"minLength": 1,
+							"maxLength": 128
+						}
 					}
 				],
 				"responses": {
@@ -732,17 +1079,33 @@
 						"description": "Current intent state",
 						"content": {
 							"application/json": {
-								"schema": { "$ref": "#/components/schemas/PaymentIntent" }
+								"schema": {
+									"$ref": "#/components/schemas/PaymentIntent"
+								}
 							}
 						}
 					},
-					"401": { "$ref": "#/components/responses/ProblemResponse" },
-					"403": { "$ref": "#/components/responses/ProblemResponse" },
-					"404": { "$ref": "#/components/responses/ProblemResponse" },
-					"409": { "$ref": "#/components/responses/ProblemResponse" },
-					"503": { "$ref": "#/components/responses/ProblemResponse" }
+					"401": {
+						"$ref": "#/components/responses/ProblemResponse"
+					},
+					"403": {
+						"$ref": "#/components/responses/ProblemResponse"
+					},
+					"404": {
+						"$ref": "#/components/responses/ProblemResponse"
+					},
+					"409": {
+						"$ref": "#/components/responses/ProblemResponse"
+					},
+					"503": {
+						"$ref": "#/components/responses/ProblemResponse"
+					}
 				},
-				"security": [{ "serviceToken": [] }]
+				"security": [
+					{
+						"serviceToken": []
+					}
+				]
 			}
 		},
 		"/v1/payment-intents/{intentId}/submission": {
@@ -755,13 +1118,20 @@
 						"name": "intentId",
 						"in": "path",
 						"required": true,
-						"schema": { "type": "string", "format": "uuid" }
+						"schema": {
+							"type": "string",
+							"format": "uuid"
+						}
 					},
 					{
 						"name": "x-principal-id",
 						"in": "header",
 						"required": true,
-						"schema": { "type": "string", "minLength": 1, "maxLength": 128 }
+						"schema": {
+							"type": "string",
+							"minLength": 1,
+							"maxLength": 128
+						}
 					}
 				],
 				"requestBody": {
@@ -779,7 +1149,9 @@
 						"description": "Terminal result",
 						"content": {
 							"application/json": {
-								"schema": { "$ref": "#/components/schemas/PaymentIntent" }
+								"schema": {
+									"$ref": "#/components/schemas/PaymentIntent"
+								}
 							}
 						}
 					},
@@ -787,18 +1159,170 @@
 						"description": "Submitted and pending reconciliation",
 						"content": {
 							"application/json": {
-								"schema": { "$ref": "#/components/schemas/PaymentIntent" }
+								"schema": {
+									"$ref": "#/components/schemas/PaymentIntent"
+								}
 							}
 						}
 					},
-					"400": { "$ref": "#/components/responses/ProblemResponse" },
-					"401": { "$ref": "#/components/responses/ProblemResponse" },
-					"403": { "$ref": "#/components/responses/ProblemResponse" },
-					"404": { "$ref": "#/components/responses/ProblemResponse" },
-					"409": { "$ref": "#/components/responses/ProblemResponse" },
-					"503": { "$ref": "#/components/responses/ProblemResponse" }
+					"400": {
+						"$ref": "#/components/responses/ProblemResponse"
+					},
+					"401": {
+						"$ref": "#/components/responses/ProblemResponse"
+					},
+					"403": {
+						"$ref": "#/components/responses/ProblemResponse"
+					},
+					"404": {
+						"$ref": "#/components/responses/ProblemResponse"
+					},
+					"409": {
+						"$ref": "#/components/responses/ProblemResponse"
+					},
+					"503": {
+						"$ref": "#/components/responses/ProblemResponse"
+					}
 				},
-				"security": [{ "serviceToken": [] }]
+				"security": [
+					{
+						"serviceToken": []
+					}
+				]
+			}
+		},
+		"/v1/payment-intents/{intentId}/reconcile": {
+			"post": {
+				"operationId": "reconcilePaymentIntent",
+				"tags": ["payments"],
+				"summary": "Re-check an indeterminate payment intent against Horizon",
+				"parameters": [
+					{
+						"name": "intentId",
+						"in": "path",
+						"required": true,
+						"schema": {
+							"type": "string",
+							"format": "uuid"
+						}
+					},
+					{
+						"name": "x-principal-id",
+						"in": "header",
+						"required": true,
+						"schema": {
+							"type": "string",
+							"minLength": 1,
+							"maxLength": 128
+						}
+					}
+				],
+				"requestBody": {
+					"required": false,
+					"content": {
+						"application/json": {
+							"schema": {
+								"$ref": "#/components/schemas/ReconcilePaymentRequest"
+							}
+						}
+					}
+				},
+				"responses": {
+					"200": {
+						"description": "Settlement receipt for the intent",
+						"content": {
+							"application/json": {
+								"schema": {
+									"$ref": "#/components/schemas/PaymentReceipt"
+								}
+							}
+						}
+					},
+					"400": {
+						"$ref": "#/components/responses/ProblemResponse"
+					},
+					"401": {
+						"$ref": "#/components/responses/ProblemResponse"
+					},
+					"403": {
+						"$ref": "#/components/responses/ProblemResponse"
+					},
+					"404": {
+						"$ref": "#/components/responses/ProblemResponse"
+					},
+					"409": {
+						"$ref": "#/components/responses/ProblemResponse"
+					},
+					"503": {
+						"$ref": "#/components/responses/ProblemResponse"
+					}
+				},
+				"security": [
+					{
+						"serviceToken": []
+					}
+				]
+			}
+		},
+		"/v1/payment-intents/reconcile": {
+			"post": {
+				"operationId": "reconcilePaymentIntents",
+				"tags": ["payments"],
+				"summary": "Run a bounded batch reconciliation sweep",
+				"parameters": [
+					{
+						"name": "x-principal-id",
+						"in": "header",
+						"required": true,
+						"schema": {
+							"type": "string",
+							"minLength": 1,
+							"maxLength": 128
+						}
+					}
+				],
+				"requestBody": {
+					"required": false,
+					"content": {
+						"application/json": {
+							"schema": {
+								"$ref": "#/components/schemas/ReconcileBatchRequest"
+							}
+						}
+					}
+				},
+				"responses": {
+					"200": {
+						"description": "Reconciliation run report",
+						"content": {
+							"application/json": {
+								"schema": {
+									"$ref": "#/components/schemas/ReconciliationRun"
+								}
+							}
+						}
+					},
+					"400": {
+						"$ref": "#/components/responses/ProblemResponse"
+					},
+					"401": {
+						"$ref": "#/components/responses/ProblemResponse"
+					},
+					"403": {
+						"$ref": "#/components/responses/ProblemResponse"
+					},
+					"404": {
+						"$ref": "#/components/responses/ProblemResponse"
+					},
+					"503": {
+						"$ref": "#/components/responses/ProblemResponse"
+					}
+				},
+				"security": [
+					{
+						"serviceToken": []
+					}
+				]
 			}
 		}
 	},
@@ -808,7 +1332,9 @@
 				"description": "RFC 9457 problem response",
 				"content": {
 					"application/problem+json": {
-						"schema": { "$ref": "#/components/schemas/Problem" }
+						"schema": {
+							"$ref": "#/components/schemas/Problem"
+						}
 					}
 				}
 			}
@@ -1017,73 +1543,6 @@
 				},
 				"additionalProperties": false
 			},
-			"UcpAgentProfile": {
-				"type": "object",
-				"required": ["ucp"],
-				"properties": {
-					"ucp": {
-						"type": "object",
-						"required": [
-							"version",
-							"services",
-							"capabilities",
-							"payment_handlers"
-						],
-						"properties": {
-							"version": { "type": "string" },
-							"services": { "type": "object", "additionalProperties": true },
-							"capabilities": {
-								"type": "object",
-								"additionalProperties": true
-							},
-							"payment_handlers": {
-								"type": "object",
-								"additionalProperties": true
-							}
-						},
-						"additionalProperties": true
-					}
-				},
-				"additionalProperties": true
-			},
-			"CatalogIngestionResult": {
-				"type": "object",
-				"required": [
-					"jobId",
-					"status",
-					"merchantId",
-					"collection",
-					"products",
-					"points",
-					"completedAt"
-				],
-				"properties": {
-					"jobId": { "type": "string" },
-					"status": { "const": "completed" },
-					"merchantId": { "type": "string" },
-					"collection": { "type": "string" },
-					"products": { "type": "integer", "minimum": 0 },
-					"points": { "type": "integer", "minimum": 0 },
-					"completedAt": { "type": "string", "format": "date-time" }
-				},
-				"additionalProperties": false
-			},
-			"CatalogIngestionJob": {
-				"type": "object",
-				"required": ["id", "status", "createdAt", "updatedAt"],
-				"properties": {
-					"id": { "type": "string" },
-					"status": {
-						"type": "string",
-						"enum": ["queued", "running", "completed", "failed"]
-					},
-					"result": { "$ref": "#/components/schemas/CatalogIngestionResult" },
-					"error": { "type": "string" },
-					"createdAt": { "type": "string", "format": "date-time" },
-					"updatedAt": { "type": "string", "format": "date-time" }
-				},
-				"additionalProperties": false
-			},
 			"AgentSearchQuery": {
 				"type": "object",
 				"required": ["query"],
@@ -1210,7 +1669,1019 @@
 					}
 				},
 				"additionalProperties": false
+			},
+			"ShoppingConversationTurn": {
+				"oneOf": [
+					{
+						"$ref": "#/components/schemas/ShoppingStartTurn"
+					},
+					{
+						"$ref": "#/components/schemas/ShoppingResumeTurn"
+					}
+				],
+				"discriminator": {
+					"propertyName": "type"
+				}
+			},
+			"ShoppingStartTurn": {
+				"type": "object",
+				"additionalProperties": false,
+				"required": ["type", "input", "threadId"],
+				"properties": {
+					"type": {
+						"const": "start"
+					},
+					"threadId": {
+						"type": "string",
+						"minLength": 1,
+						"maxLength": 200
+					},
+					"input": {
+						"$ref": "#/components/schemas/ShoppingStartInput"
+					}
+				}
+			},
+			"ShoppingResumeTurn": {
+				"type": "object",
+				"additionalProperties": false,
+				"required": ["type", "event", "threadId"],
+				"properties": {
+					"type": {
+						"const": "resume"
+					},
+					"threadId": {
+						"type": "string",
+						"minLength": 1,
+						"maxLength": 200
+					},
+					"event": {
+						"$ref": "#/components/schemas/ShoppingResumeEvent"
+					}
+				}
+			},
+			"ShoppingStartInput": {
+				"type": "object",
+				"additionalProperties": false,
+				"required": ["sessionId", "message"],
+				"properties": {
+					"sessionId": {
+						"type": "string",
+						"minLength": 1
+					},
+					"message": {
+						"type": "string",
+						"minLength": 1,
+						"maxLength": 16000
+					},
+					"principalId": {
+						"type": "string",
+						"minLength": 1,
+						"default": "local-dev"
+					},
+					"payerAddress": {
+						"type": ["string", "null"],
+						"pattern": "^G[A-Z2-7]{55}$",
+						"default": null
+					}
+				}
+			},
+			"ShoppingResumeEvent": {
+				"oneOf": [
+					{
+						"$ref": "#/components/schemas/ShoppingSelectOfferEvent"
+					},
+					{
+						"$ref": "#/components/schemas/ShoppingApproveQuoteEvent"
+					}
+				],
+				"discriminator": {
+					"propertyName": "type"
+				}
+			},
+			"ShoppingSelectOfferEvent": {
+				"type": "object",
+				"additionalProperties": false,
+				"required": ["type", "offerId"],
+				"properties": {
+					"type": {
+						"const": "select_offer"
+					},
+					"offerId": {
+						"type": "string",
+						"minLength": 1
+					}
+				}
+			},
+			"ShoppingApproveQuoteEvent": {
+				"type": "object",
+				"additionalProperties": false,
+				"required": ["type", "quoteId", "quoteHash", "approved"],
+				"properties": {
+					"type": {
+						"const": "approve_quote"
+					},
+					"quoteId": {
+						"type": "string",
+						"minLength": 1
+					},
+					"quoteHash": {
+						"type": "string",
+						"minLength": 1
+					},
+					"approved": {
+						"type": "boolean"
+					}
+				}
+			},
+			"ShoppingState": {
+				"type": "object",
+				"required": [
+					"sessionId",
+					"principalId",
+					"payerAddress",
+					"status",
+					"intent",
+					"candidates",
+					"selectedOfferId",
+					"quote",
+					"quoteHash",
+					"decisionSignal",
+					"lastAssistantMessage",
+					"lastError"
+				],
+				"properties": {
+					"sessionId": {
+						"type": "string",
+						"minLength": 1
+					},
+					"principalId": {
+						"type": "string",
+						"minLength": 1
+					},
+					"payerAddress": {
+						"type": ["string", "null"],
+						"pattern": "^G[A-Z2-7]{55}$"
+					},
+					"status": {
+						"$ref": "#/components/schemas/ShoppingStatus"
+					},
+					"intent": {
+						"oneOf": [
+							{
+								"$ref": "#/components/schemas/ShoppingIntent"
+							},
+							{
+								"type": "null"
+							}
+						]
+					},
+					"candidates": {
+						"type": "array",
+						"items": {
+							"$ref": "#/components/schemas/MerchantOffer"
+						}
+					},
+					"selectedOfferId": {
+						"type": ["string", "null"]
+					},
+					"quote": {
+						"oneOf": [
+							{
+								"$ref": "#/components/schemas/QuoteSnapshot"
+							},
+							{
+								"type": "null"
+							}
+						]
+					},
+					"quoteHash": {
+						"type": ["string", "null"]
+					},
+					"decisionSignal": {
+						"oneOf": [
+							{
+								"$ref": "#/components/schemas/ShoppingDecisionSignal"
+							},
+							{
+								"type": "null"
+							}
+						]
+					},
+					"lastAssistantMessage": {
+						"type": ["string", "null"]
+					},
+					"lastError": {
+						"type": ["string", "null"]
+					}
+				}
+			},
+			"ShoppingStatus": {
+				"type": "string",
+				"enum": [
+					"understanding",
+					"searching",
+					"awaiting_selection",
+					"quoting",
+					"awaiting_approval",
+					"authorized",
+					"completed",
+					"failed",
+					"cancelled"
+				]
+			},
+			"AgentChatRequest": {
+				"type": "object",
+				"additionalProperties": false,
+				"required": ["sessionId", "message"],
+				"properties": {
+					"sessionId": {
+						"type": "string",
+						"format": "uuid"
+					},
+					"message": {
+						"type": "string",
+						"minLength": 1,
+						"maxLength": 2000
+					}
+				}
+			},
+			"AgentChatResponse": {
+				"type": "object",
+				"additionalProperties": false,
+				"required": ["status", "intent"],
+				"properties": {
+					"status": {
+						"type": "string",
+						"enum": ["success"]
+					},
+					"intent": {
+						"$ref": "#/components/schemas/DiscoveryShoppingIntent"
+					}
+				}
+			},
+			"CatalogSearchRequest": {
+				"type": "object",
+				"additionalProperties": false,
+				"properties": {
+					"vector": {
+						"type": "array",
+						"items": {
+							"type": "number"
+						}
+					},
+					"queryText": {
+						"type": "string",
+						"maxLength": 256
+					},
+					"category": {
+						"type": "string"
+					},
+					"maxPrice": {
+						"type": "number",
+						"exclusiveMinimum": 0
+					},
+					"minScore": {
+						"type": "number",
+						"minimum": 0,
+						"maximum": 1,
+						"default": 0.6
+					},
+					"limit": {
+						"type": "integer",
+						"minimum": 1,
+						"maximum": 50,
+						"default": 10
+					}
+				},
+				"anyOf": [
+					{
+						"required": ["queryText"]
+					},
+					{
+						"required": ["vector"]
+					}
+				]
+			},
+			"MerchantProduct": {
+				"type": "object",
+				"additionalProperties": false,
+				"required": [
+					"id",
+					"merchantId",
+					"title",
+					"description",
+					"price",
+					"currency",
+					"category",
+					"inStock",
+					"metadata"
+				],
+				"properties": {
+					"id": {
+						"type": "string",
+						"minLength": 1
+					},
+					"merchantId": {
+						"type": "string",
+						"minLength": 1
+					},
+					"title": {
+						"type": "string",
+						"minLength": 1
+					},
+					"description": {
+						"type": "string"
+					},
+					"price": {
+						"type": "number",
+						"exclusiveMinimum": 0
+					},
+					"currency": {
+						"type": "string",
+						"default": "USD"
+					},
+					"category": {
+						"type": "string"
+					},
+					"inStock": {
+						"type": "boolean",
+						"default": true
+					},
+					"metadata": {
+						"type": "object",
+						"additionalProperties": true,
+						"default": {}
+					},
+					"url": {
+						"type": "string",
+						"format": "uri",
+						"description": "Canonical listing URL, used as the de-duplication key by the ranking engine."
+					},
+					"score": {
+						"type": "number",
+						"minimum": 0,
+						"maximum": 1
+					}
+				}
+			},
+			"CatalogSearchResponse": {
+				"type": "object",
+				"additionalProperties": false,
+				"required": ["results", "count", "fallback"],
+				"properties": {
+					"results": {
+						"type": "array",
+						"items": {
+							"$ref": "#/components/schemas/MerchantProduct"
+						}
+					},
+					"count": {
+						"type": "integer",
+						"minimum": 0
+					},
+					"fallback": {
+						"type": "boolean",
+						"default": false
+					}
+				}
+			},
+			"ProductRankingRequest": {
+				"type": "object",
+				"additionalProperties": false,
+				"required": ["sessionId", "products"],
+				"properties": {
+					"sessionId": {
+						"type": "string",
+						"format": "uuid",
+						"description": "Search session key; matches the search_sessions.session_id row written on handoff."
+					},
+					"query": {
+						"type": "string",
+						"maxLength": 256,
+						"default": ""
+					},
+					"topK": {
+						"type": "integer",
+						"minimum": 1,
+						"maximum": 10,
+						"default": 5
+					},
+					"baseCurrency": {
+						"type": "string",
+						"minLength": 3,
+						"maxLength": 3,
+						"default": "USD"
+					},
+					"products": {
+						"type": "array",
+						"minItems": 1,
+						"maxItems": 100,
+						"items": {
+							"$ref": "#/components/schemas/MerchantProduct"
+						}
+					}
+				}
+			},
+			"ProductOffer": {
+				"type": "object",
+				"additionalProperties": false,
+				"required": [
+					"id",
+					"sessionId",
+					"title",
+					"merchantId",
+					"originalPrice",
+					"originalCurrency",
+					"normalizedPriceMinor",
+					"normalizedCurrency",
+					"compositeScore",
+					"url"
+				],
+				"properties": {
+					"id": {
+						"type": "string",
+						"minLength": 1
+					},
+					"sessionId": {
+						"type": "string",
+						"format": "uuid"
+					},
+					"title": {
+						"type": "string",
+						"minLength": 1
+					},
+					"merchantId": {
+						"type": "string",
+						"minLength": 1
+					},
+					"originalPrice": {
+						"type": "number",
+						"exclusiveMinimum": 0
+					},
+					"originalCurrency": {
+						"type": "string",
+						"minLength": 3,
+						"maxLength": 3
+					},
+					"normalizedPriceMinor": {
+						"type": "integer",
+						"minimum": 0,
+						"description": "Price in the base currency as integer minor units (cents)."
+					},
+					"normalizedCurrency": {
+						"type": "string",
+						"minLength": 3,
+						"maxLength": 3,
+						"default": "USD"
+					},
+					"compositeScore": {
+						"type": "number",
+						"minimum": 0,
+						"maximum": 1
+					},
+					"url": {
+						"type": "string",
+						"format": "uri"
+					},
+					"inStock": {
+						"type": "boolean",
+						"default": true
+					},
+					"metadata": {
+						"type": "object",
+						"additionalProperties": true
+					}
+				}
+			},
+			"ProductRankingResponse": {
+				"type": "object",
+				"additionalProperties": false,
+				"required": [
+					"sessionId",
+					"normalizedCurrency",
+					"results",
+					"count",
+					"persisted"
+				],
+				"properties": {
+					"sessionId": {
+						"type": "string",
+						"format": "uuid"
+					},
+					"normalizedCurrency": {
+						"type": "string",
+						"minLength": 3,
+						"maxLength": 3
+					},
+					"results": {
+						"type": "array",
+						"items": {
+							"$ref": "#/components/schemas/ProductOffer"
+						}
+					},
+					"count": {
+						"type": "integer",
+						"minimum": 0
+					},
+					"persisted": {
+						"type": "boolean",
+						"default": false
+					}
+				}
+			},
+			"DiscoveryShoppingIntent": {
+				"type": "object",
+				"additionalProperties": false,
+				"required": [
+					"rawQuery",
+					"keywords",
+					"currency",
+					"specifications",
+					"preferredBrands",
+					"isReadyToPurchase"
+				],
+				"properties": {
+					"rawQuery": {
+						"type": "string",
+						"minLength": 1
+					},
+					"category": {
+						"type": "string"
+					},
+					"keywords": {
+						"type": "array",
+						"items": {
+							"type": "string"
+						},
+						"default": []
+					},
+					"maxPrice": {
+						"type": "number",
+						"exclusiveMinimum": 0
+					},
+					"currency": {
+						"type": "string",
+						"default": "USD"
+					},
+					"specifications": {
+						"type": "object",
+						"additionalProperties": {
+							"type": "string"
+						},
+						"default": {}
+					},
+					"preferredBrands": {
+						"type": "array",
+						"items": {
+							"type": "string"
+						},
+						"default": []
+					},
+					"isReadyToPurchase": {
+						"type": "boolean",
+						"default": false
+					}
+				}
+			},
+			"ShoppingIntent": {
+				"type": "object",
+				"additionalProperties": false,
+				"required": ["query", "filters", "limit"],
+				"properties": {
+					"query": {
+						"type": "string",
+						"minLength": 1,
+						"maxLength": 500
+					},
+					"filters": {
+						"type": "object",
+						"additionalProperties": false,
+						"properties": {
+							"brands": {
+								"type": "array",
+								"maxItems": 20,
+								"items": {
+									"type": "string",
+									"minLength": 1,
+									"maxLength": 100
+								}
+							},
+							"maxPriceMinor": {
+								"type": "integer",
+								"minimum": 1
+							},
+							"currency": {
+								"type": "string",
+								"pattern": "^[A-Z]{3}$"
+							},
+							"destinationCountry": {
+								"type": "string",
+								"minLength": 2,
+								"maxLength": 2
+							},
+							"inStock": {
+								"type": "boolean",
+								"default": true
+							}
+						}
+					},
+					"limit": {
+						"type": "integer",
+						"minimum": 1,
+						"maximum": 10,
+						"default": 5
+					}
+				}
+			},
+			"MerchantOffer": {
+				"type": "object",
+				"additionalProperties": false,
+				"required": [
+					"offerId",
+					"productId",
+					"merchantId",
+					"title",
+					"priceMinor",
+					"currency",
+					"availability",
+					"totalCostMinor",
+					"url",
+					"fetchedAt",
+					"source"
+				],
+				"properties": {
+					"offerId": {
+						"type": "string",
+						"minLength": 1
+					},
+					"productId": {
+						"type": "string",
+						"minLength": 1
+					},
+					"merchantId": {
+						"type": "string",
+						"minLength": 1
+					},
+					"title": {
+						"type": "string",
+						"minLength": 1,
+						"maxLength": 500
+					},
+					"description": {
+						"type": "string",
+						"maxLength": 4000
+					},
+					"brand": {
+						"type": "string",
+						"maxLength": 200
+					},
+					"model": {
+						"type": "string",
+						"maxLength": 200
+					},
+					"priceMinor": {
+						"type": "integer",
+						"minimum": 0
+					},
+					"currency": {
+						"type": "string",
+						"pattern": "^[A-Z]{3}$"
+					},
+					"availability": {
+						"type": "string",
+						"enum": ["in_stock", "out_of_stock", "limited", "unknown"]
+					},
+					"totalCostMinor": {
+						"type": "integer",
+						"minimum": 0
+					},
+					"url": {
+						"type": "string",
+						"format": "uri"
+					},
+					"fetchedAt": {
+						"type": "string",
+						"format": "date-time"
+					},
+					"source": {
+						"type": "string",
+						"enum": ["ucp", "catalog", "api", "scraper"]
+					}
+				}
+			},
+			"QuoteSnapshot": {
+				"type": "object",
+				"additionalProperties": false,
+				"required": [
+					"quoteId",
+					"offer",
+					"quantity",
+					"totalAmountMinor",
+					"currency",
+					"expiresAt"
+				],
+				"properties": {
+					"quoteId": {
+						"type": "string",
+						"minLength": 1
+					},
+					"offer": {
+						"$ref": "#/components/schemas/MerchantOffer"
+					},
+					"quantity": {
+						"type": "integer",
+						"minimum": 1,
+						"maximum": 20
+					},
+					"totalAmountMinor": {
+						"type": "integer",
+						"minimum": 0
+					},
+					"currency": {
+						"type": "string",
+						"pattern": "^[A-Z]{3}$"
+					},
+					"expiresAt": {
+						"type": "string",
+						"format": "date-time"
+					},
+					"payment": {
+						"type": "object",
+						"additionalProperties": false,
+						"properties": {
+							"networkPassphrase": {
+								"type": "string",
+								"minLength": 1
+							},
+							"assetCode": {
+								"const": "USDC"
+							},
+							"assetIssuer": {
+								"type": "string",
+								"pattern": "^G[A-Z2-7]{55}$"
+							},
+							"assetDecimals": {
+								"const": 7
+							},
+							"payerAddress": {
+								"type": "string",
+								"pattern": "^G[A-Z2-7]{55}$"
+							},
+							"payTo": {
+								"type": "string",
+								"pattern": "^G[A-Z2-7]{55}$"
+							},
+							"amountAtomic": {
+								"type": "string",
+								"pattern": "^[1-9][0-9]*$"
+							}
+						}
+					}
+				}
+			},
+			"ShoppingDecisionSignal": {
+				"type": "object",
+				"additionalProperties": false,
+				"required": [
+					"provider",
+					"domain",
+					"routeHint",
+					"allowedRoutes",
+					"domainConfidence",
+					"routeConfidence",
+					"riskLevel",
+					"evidenceSufficient",
+					"requiresEscalation",
+					"modelVersion"
+				],
+				"properties": {
+					"provider": {
+						"type": "string",
+						"minLength": 1
+					},
+					"domain": {
+						"type": "string",
+						"enum": ["in_domain", "out_of_domain", "ambiguous"]
+					},
+					"routeHint": {
+						"type": "string",
+						"enum": ["llm", "rag", "clarify", "reject"]
+					},
+					"allowedRoutes": {
+						"type": "array",
+						"minItems": 1,
+						"items": {
+							"type": "string",
+							"enum": ["llm", "rag", "clarify", "reject"]
+						}
+					},
+					"domainConfidence": {
+						"type": "number",
+						"minimum": 0,
+						"maximum": 1
+					},
+					"routeConfidence": {
+						"type": "number",
+						"minimum": 0,
+						"maximum": 1
+					},
+					"riskLevel": {
+						"type": "string",
+						"enum": ["low", "medium", "high", "critical"]
+					},
+					"evidenceSufficient": {
+						"type": "boolean"
+					},
+					"requiresEscalation": {
+						"type": "boolean"
+					},
+					"modelVersion": {
+						"type": "string",
+						"minLength": 1
+					}
+				}
+			},
+			"ReconcilePaymentRequest": {
+				"type": "object",
+				"description": "Optional body for a single-intent reconciliation. When transactionHash is supplied it overrides the hash stored on the intent.",
+				"properties": {
+					"transactionHash": {
+						"type": "string",
+						"pattern": "^[a-f0-9]{64}$",
+						"description": "Stellar transaction hash observed out-of-band."
+					}
+				},
+				"additionalProperties": false
+			},
+			"ReconcileBatchRequest": {
+				"type": "object",
+				"description": "Bounds an operator-triggered batch reconciliation sweep.",
+				"properties": {
+					"limit": {
+						"type": "integer",
+						"minimum": 1,
+						"maximum": 100,
+						"default": 25
+					}
+				},
+				"additionalProperties": false
+			},
+			"PaymentReceipt": {
+				"type": "object",
+				"required": [
+					"intentId",
+					"orderId",
+					"status",
+					"transactionHash",
+					"ledger",
+					"amountAtomic",
+					"assetCode",
+					"payerAddress",
+					"networkPassphrase",
+					"updatedAt",
+					"stellarExpertUrl"
+				],
+				"properties": {
+					"intentId": {
+						"type": "string",
+						"format": "uuid"
+					},
+					"orderId": {
+						"type": "string",
+						"minLength": 1,
+						"maxLength": 128
+					},
+					"status": {
+						"enum": ["pending_confirmation", "submitted", "paid", "failed"]
+					},
+					"transactionHash": {
+						"type": "string",
+						"pattern": "^[a-f0-9]{64}$"
+					},
+					"ledger": {
+						"type": ["integer", "null"],
+						"minimum": 1
+					},
+					"amountAtomic": {
+						"type": "string",
+						"pattern": "^[1-9][0-9]*$"
+					},
+					"assetCode": {
+						"type": "string",
+						"minLength": 1
+					},
+					"payerAddress": {
+						"type": "string",
+						"pattern": "^G[A-Z2-7]{55}$"
+					},
+					"networkPassphrase": {
+						"type": "string",
+						"minLength": 1
+					},
+					"confirmedAt": {
+						"type": "string"
+					},
+					"updatedAt": {
+						"type": "string"
+					},
+					"stellarExpertUrl": {
+						"type": "string",
+						"format": "uri"
+					}
+				},
+				"additionalProperties": false
+			},
+			"ReconciliationRun": {
+				"type": "object",
+				"required": [
+					"scanned",
+					"confirmed",
+					"failed",
+					"unresolved",
+					"outcomes"
+				],
+				"properties": {
+					"scanned": {
+						"type": "integer",
+						"minimum": 0
+					},
+					"confirmed": {
+						"type": "integer",
+						"minimum": 0
+					},
+					"failed": {
+						"type": "integer",
+						"minimum": 0
+					},
+					"unresolved": {
+						"type": "integer",
+						"minimum": 0
+					},
+					"outcomes": {
+						"type": "array",
+						"items": {
+							"$ref": "#/components/schemas/ReconciliationOutcome"
+						}
+					}
+				},
+				"additionalProperties": false
+			},
+			"ReconciliationOutcome": {
+				"type": "object",
+				"required": [
+					"intentId",
+					"previousStatus",
+					"status",
+					"resolved",
+					"ledger"
+				],
+				"properties": {
+					"intentId": {
+						"type": "string",
+						"format": "uuid"
+					},
+					"previousStatus": {
+						"enum": [
+							"awaiting_signature",
+							"submitting",
+							"submitted",
+							"confirmed",
+							"failed",
+							"expired"
+						]
+					},
+					"status": {
+						"enum": [
+							"awaiting_signature",
+							"submitting",
+							"submitted",
+							"confirmed",
+							"failed",
+							"expired"
+						]
+					},
+					"resolved": {
+						"type": "boolean"
+					},
+					"ledger": {
+						"type": ["integer", "null"],
+						"minimum": 1
+					}
+				},
+				"additionalProperties": false
 			}
+		},
+		"CreatePaymentIntentRequest": {
+			"type": "object",
+			"required": ["quoteId"],
+			"properties": {
+				"quoteId": {
+					"type": "string",
+					"minLength": 1,
+					"maxLength": 128
+				}
+			},
+			"additionalProperties": false
 		},
 		"CreatePaymentQuoteRequest": {
 			"type": "object",
@@ -1254,21 +2725,21 @@
 			},
 			"additionalProperties": false
 		},
-		"CreatePaymentIntentRequest": {
-			"type": "object",
-			"required": ["quoteId"],
-			"properties": {
-				"quoteId": { "type": "string", "minLength": 1, "maxLength": 128 }
-			},
-			"additionalProperties": false
-		},
 		"PaymentLeg": {
 			"type": "object",
 			"required": ["purpose", "payTo", "amountAtomic"],
 			"properties": {
-				"purpose": { "const": "merchant" },
-				"payTo": { "type": "string", "pattern": "^G[A-Z2-7]{55}$" },
-				"amountAtomic": { "type": "string", "pattern": "^[1-9][0-9]*$" }
+				"purpose": {
+					"const": "merchant"
+				},
+				"payTo": {
+					"type": "string",
+					"pattern": "^G[A-Z2-7]{55}$"
+				},
+				"amountAtomic": {
+					"type": "string",
+					"pattern": "^[1-9][0-9]*$"
+				}
 			},
 			"additionalProperties": false
 		},
@@ -1295,10 +2766,20 @@
 				"updatedAt"
 			],
 			"properties": {
-				"intentId": { "type": "string", "format": "uuid" },
-				"quoteId": { "type": "string" },
-				"orderId": { "type": "string" },
-				"quoteHash": { "type": "string", "pattern": "^[a-f0-9]{64}$" },
+				"intentId": {
+					"type": "string",
+					"format": "uuid"
+				},
+				"quoteId": {
+					"type": "string"
+				},
+				"orderId": {
+					"type": "string"
+				},
+				"quoteHash": {
+					"type": "string",
+					"pattern": "^[a-f0-9]{64}$"
+				},
 				"status": {
 					"enum": [
 						"awaiting_signature",
@@ -1309,22 +2790,54 @@
 						"expired"
 					]
 				},
-				"networkPassphrase": { "type": "string" },
-				"payerAddress": { "type": "string", "pattern": "^G[A-Z2-7]{55}$" },
-				"assetCode": { "const": "USDC" },
-				"assetIssuer": { "type": "string", "pattern": "^G[A-Z2-7]{55}$" },
-				"assetDecimals": { "type": "integer", "const": 7 },
-				"totalAmountAtomic": { "type": "string", "pattern": "^[1-9][0-9]*$" },
-				"paymentLeg": { "$ref": "#/components/schemas/PaymentLeg" },
-				"unsignedXdr": { "type": "string" },
+				"networkPassphrase": {
+					"type": "string"
+				},
+				"payerAddress": {
+					"type": "string",
+					"pattern": "^G[A-Z2-7]{55}$"
+				},
+				"assetCode": {
+					"const": "USDC"
+				},
+				"assetIssuer": {
+					"type": "string",
+					"pattern": "^G[A-Z2-7]{55}$"
+				},
+				"assetDecimals": {
+					"type": "integer",
+					"const": 7
+				},
+				"totalAmountAtomic": {
+					"type": "string",
+					"pattern": "^[1-9][0-9]*$"
+				},
+				"paymentLeg": {
+					"$ref": "#/components/schemas/PaymentLeg"
+				},
+				"unsignedXdr": {
+					"type": "string"
+				},
 				"transactionHash": {
 					"type": ["string", "null"],
 					"pattern": "^[a-f0-9]{64}$"
 				},
-				"ledger": { "type": ["integer", "null"], "minimum": 1 },
-				"expiresAt": { "type": "string", "format": "date-time" },
-				"createdAt": { "type": "string", "format": "date-time" },
-				"updatedAt": { "type": "string", "format": "date-time" }
+				"ledger": {
+					"type": ["integer", "null"],
+					"minimum": 1
+				},
+				"expiresAt": {
+					"type": "string",
+					"format": "date-time"
+				},
+				"createdAt": {
+					"type": "string",
+					"format": "date-time"
+				},
+				"updatedAt": {
+					"type": "string",
+					"format": "date-time"
+				}
 			},
 			"additionalProperties": false
 		},
@@ -1332,7 +2845,11 @@
 			"type": "object",
 			"required": ["signedXdr"],
 			"properties": {
-				"signedXdr": { "type": "string", "minLength": 1, "maxLength": 100000 }
+				"signedXdr": {
+					"type": "string",
+					"minLength": 1,
+					"maxLength": 100000
+				}
 			},
 			"additionalProperties": false
 		},

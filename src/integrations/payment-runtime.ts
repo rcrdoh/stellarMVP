@@ -6,6 +6,7 @@ import {
 	approvedPaymentQuoteSchema,
 	stellarAmountToAtomic,
 } from "../domain/payments.js";
+import { SettlementReconciliationService } from "../services/payment/settlement-reconciliation-service.js";
 import {
 	type PaymentIntentRuntime,
 	PaymentIntentService,
@@ -90,6 +91,10 @@ export async function createPaymentRuntime(
 	return {
 		service,
 		createQuote,
+		reconciliation: new SettlementReconciliationService({
+			persistence: repository,
+			stellar: gateway,
+		}),
 		isReady: () => repository.isReady(),
 		close: () => pool.end(),
 	};

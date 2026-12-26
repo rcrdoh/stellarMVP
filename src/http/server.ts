@@ -1,3 +1,4 @@
+import type { BaseCheckpointSaver } from "@langchain/langgraph";
 import apiReference from "@scalar/fastify-api-reference";
 import Fastify from "fastify";
 import { type Env, env } from "../config/env.js";
@@ -16,7 +17,14 @@ import type { StellarPaymentGateway } from "../integrations/stellar.js";
 import { AgentAuthService } from "../services/agent-auth.js";
 import { AgentCheckoutService } from "../services/agent-checkout.js";
 import { AgentSearchService } from "../services/agent-search.js";
+import { CatalogSearchService } from "../services/agents/catalog-search.js";
+import type { DiscoveryAgentService } from "../services/agents/discovery-agent.js";
+import { PaymentAgentService } from "../services/agents/payment-agent.js";
+import type { CatalogSearchEngine } from "../services/agents/ports/catalog-search-engine.js";
+import type { ServiceTokenStore } from "../services/agents/ports/service-token-store.js";
 import type { MerchantSearchAgent } from "../services/agents/ports/shopping-agent.js";
+import type { ProductHandoffService } from "../services/agents/product-handoff.js";
+import type { AgentShoppingConversationService } from "../services/agents/shopping-conversation.js";
 import type { CatalogIngestionJobService } from "../services/catalog-ingestion.js";
 import { ItemService } from "../services/item-service.js";
 import type { PaymentRuntime } from "../services/payment-runtime.js";
@@ -36,6 +44,39 @@ export type AgentIntegrations = Readonly<{
 	catalog?: MerchantSearchAgent;
 	catalogIngestion?: CatalogIngestionJobService;
 	vectorCollection?: string;
+	/**
+	 * Durable LangGraph checkpointer. When absent the shopping agent keeps no
+	 * persisted conversation state, which is only acceptable for tests.
+	 */
+	checkpointer?: BaseCheckpointSaver;
+	/**
+	 * Lazy accessor for the composed shopping-agent use case. Kept as a function
+	 * so the provider graph is built on first conversation, not at startup.
+	 */
+	shoppingConversation?: () => Promise<AgentShoppingConversationService>;
+	/**
+	 * Lazy accessor for the Discovery Agent (free-text -> structured intent).
+	 * When absent the `/v1/agent/chat` route stays unregistered.
+	 */
+	discoveryAgent?: () => DiscoveryAgentService;
+	/**
+	 * Vector merchant catalog engine (Module 6). When provided the
+	 * `/v1/agent/catalog/search` route is registered; when absent it stays
+	 * unregistered, keeping the default agent surface unchanged.
+	 */
+	catalogEngine?: CatalogSearchEngine;
+	/**
+	 * Lazy accessor for the product ranking handoff use case (Module 7). When
+	 * provided the `/v1/agent/products/rank` route is registered; when absent it
+	 * stays unregistered.
+	 */
+	ranking?: () => ProductHandoffService;
+	/**
+	 * Service-token registry backing the payment firewall (Module 8). When
+	 * provided, `/v1/agent/checkout` enforces `checkout:execute` scope and the
+	 * per-token lifetime spend cap before settlement (Audit H2).
+	 */
+	serviceTokens?: ServiceTokenStore;
 }>;
 
 export type AppIntegrations = Readonly<{
@@ -77,6 +118,23 @@ function buildAgentRoutes(
 			markItemPurchased: (itemId) =>
 				itemStore.updateStatus(itemId, "purchased"),
 		}),
+		...(agent.shoppingConversation === undefined
+			? {}
+			: { shopping: agent.shoppingConversation }),
+		...(agent.discoveryAgent === undefined
+			? {}
+			: { chat: agent.discoveryAgent }),
+		...(agent.catalogEngine === undefined
+			? {}
+			: { catalog: new CatalogSearchService(agent.catalogEngine) }),
+		...(agent.ranking === undefined ? {} : { ranking: agent.ranking }),
+		...(agent.serviceTokens === undefined
+			? {}
+			: {
+					firewall: new PaymentAgentService({
+						tokens: agent.serviceTokens,
+					}),
+				}),
 	};
 }
 
@@ -106,15 +164,20 @@ export async function buildServer(options: BuildServerOptions = {}) {
 			redis: resolvedIntegrations.agent.redis,
 			max: 20,
 			timeWindow: "1 minute",
-			errorResponseBuilder: () => ({
-				type: "https://api.stellarmvp.dev/errors/rate-limited",
-				title: "rate_limited",
-				status: 429,
-				code: "SVC-CORE-5003",
-				category: "DEPENDENCY",
-				detail_key: "core.rate_limited",
-				detail: "Rate limit exceeded",
-			}),
+			// Resilience posture: only the agentic-commerce surface is throttled.
+			// Everything else (health, docs, catalog) is left untouched so a burst
+			// of LLM-driven traffic cannot starve the read APIs.
+			allowList: (request) => !request.url.startsWith("/v1/agent/"),
+			// The plugin throws this result into the Fastify error pipeline, so it
+			// must carry `statusCode: 429` to be classified into the shared
+			// `RATE_LIMITED` Problem response (SVC-CORE-5003) with Retry-After.
+			errorResponseBuilder: () => {
+				const error = new Error("Rate limit exceeded") as Error & {
+					statusCode: number;
+				};
+				error.statusCode = 429;
+				return error;
+			},
 		});
 	}
 

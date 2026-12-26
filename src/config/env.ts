@@ -26,12 +26,18 @@ export const envSchema = z
 		AGENT_COMMERCE_ENABLED: z.coerce.boolean().default(false),
 		PAYMENTS_ENABLED: z.coerce.boolean().default(false),
 		DATABASE_URL: z.string().default(""),
+		SUPABASE_DB_URL: z.string().default(""),
 		REDIS_URL: z.string().default(""),
 		MONGODB_URI: z.string().default(""),
 		MONGODB_DATABASE: z.string().min(1).default("stellarmvp"),
 		QDRANT_URL: z.string().default(""),
 		QDRANT_API_KEY: z.string().default(""),
 		QDRANT_COLLECTION: z.string().min(1).default("heinrichstech_services"),
+		OPENAI_API_KEY: z.string().default(""),
+		OPENAI_EMBEDDINGS_MODEL: z
+			.string()
+			.min(1)
+			.default("text-embedding-3-small"),
 		EMBEDDINGS_API_KEY: z.string().default(""),
 		EMBEDDINGS_MODEL: z.string().min(1).default("text-embedding-3-small"),
 		EMBEDDINGS_API_BASE_URL: z.string().url().default(""),

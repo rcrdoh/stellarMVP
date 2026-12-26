@@ -6,13 +6,21 @@ import {
 	agentCheckoutRequestSchema,
 	agentSearchQuerySchema,
 } from "../domain/agent.js";
+import { shoppingConversationTurnSchema } from "../domain/agents/contracts.js";
 import { errorCodes } from "../domain/error-codes.js";
 import { AppError, NotFoundError } from "../domain/errors.js";
 import { createItemSchema } from "../domain/items.js";
+import { CatalogSearchRequestSchema } from "../schemas/catalog.schema.js";
+import { AgentChatRequestSchema } from "../schemas/intent.schema.js";
+import { ProductRankingRequestSchema } from "../schemas/ranking.schema.js";
 import type { AgentAuthService } from "../services/agent-auth.js";
 import { AGENT_SCOPES } from "../services/agent-auth.js";
 import type { AgentCheckoutService } from "../services/agent-checkout.js";
 import type { AgentSearchService } from "../services/agent-search.js";
+import type { CatalogSearchService } from "../services/agents/catalog-search.js";
+import type { DiscoveryAgentService } from "../services/agents/discovery-agent.js";
+import type { ProductHandoffService } from "../services/agents/product-handoff.js";
+import type { AgentShoppingConversationService } from "../services/agents/shopping-conversation.js";
 import type { ItemService } from "../services/item-service.js";
 import type { PaymentRuntime } from "../services/payment-runtime.js";
 import { readFrontendAsset } from "./frontend.js";
@@ -30,6 +38,45 @@ export type AgentRoutes = Readonly<{
 	auth: AgentAuthService;
 	search: AgentSearchService;
 	checkout: AgentCheckoutService;
+	/**
+	 * Optional shopping conversation. Present only when the runtime can compose
+	 * the Shopping Agent; the route stays unregistered otherwise. It is a lazy
+	 * factory so the provider graph boots on first conversation, not at startup.
+	 */
+	shopping?: () => Promise<AgentShoppingConversationService>;
+	/**
+	 * Optional Discovery Agent. Present only when the runtime can compose the
+	 * free-text intent extractor; the `/v1/agent/chat` route stays unregistered
+	 * otherwise. Lazy so the LLM client is built on first message.
+	 */
+	chat?: () => DiscoveryAgentService;
+	/**
+	 * Optional vector catalog search (Module 6). Present only when the runtime can
+	 * compose the Qdrant catalog engine; the `/v1/agent/catalog/search` route
+	 * stays unregistered otherwise.
+	 */
+	catalog?: CatalogSearchService;
+	/**
+	 * Optional product ranking handoff (Module 7). Present only when the runtime
+	 * can compose the ranking engine; the `/v1/agent/products/rank` route stays
+	 * unregistered otherwise.
+	 */
+	ranking?: () => ProductHandoffService;
+	/**
+	 * Optional payment firewall (Module 8). When provided, the
+	 * `/v1/agent/checkout` route additionally verifies the service token's
+	 * `checkout:execute` scope and reserves the amount against its lifetime
+	 * spend cap before delegating to the checkout service (Audit H2).
+	 */
+	firewall?: PaymentFirewall;
+}>;
+
+/**
+ * Spend-scope enforcement hook for the checkout route. Implemented by the
+ * Payment Agent service so transport code depends on a narrow contract.
+ */
+export type PaymentFirewall = Readonly<{
+	authorize(input: { token: string; amountAtomic: number }): Promise<void>;
 }>;
 
 type IntegrationStatus = "disabled" | "ready" | "degraded";
@@ -80,6 +127,19 @@ function requireAgentToken(request: FastifyRequest): string {
 		throw new AppError(errorCodes.CREDENTIALS_MISSING);
 	}
 	return token;
+}
+
+/**
+ * Convert a decimal amount string ("19.99") into atomic units (1999). Assumes
+ * two fractional digits, matching the checkout contract; callers validating via
+ * `agentCheckoutRequestSchema` guarantee the numeric shape upstream.
+ */
+function decimalToAtomic(amount: string): number {
+	const dot = amount.indexOf(".");
+	const whole = dot === -1 ? amount : amount.slice(0, dot);
+	const fraction = dot === -1 ? "" : amount.slice(dot + 1);
+	const padded = `${fraction}00`.slice(0, 2);
+	return Number.parseInt(whole, 10) * 100 + Number.parseInt(padded, 10);
 }
 
 export function registerRoutes(
@@ -240,6 +300,12 @@ export function registerRoutes(
 				? paymentTokenHeader[0]
 				: paymentTokenHeader;
 			const input = agentCheckoutRequestSchema.parse(request.body);
+			if (agentRoutes.firewall !== undefined) {
+				await agentRoutes.firewall.authorize({
+					token,
+					amountAtomic: decimalToAtomic(input.amount),
+				});
+			}
 			const order = await agentRoutes.checkout.checkout({
 				token,
 				paymentToken,
@@ -248,4 +314,94 @@ export function registerRoutes(
 			return reply.code(201).send(order);
 		},
 	);
+
+	if (agentRoutes.shopping !== undefined) {
+		const resolveShopping = agentRoutes.shopping;
+		app.post(
+			"/v1/agent/shopping",
+			{
+				schema: {
+					body: shoppingConversationTurnSchema,
+				},
+			},
+			async (request) => {
+				const token = requireAgentToken(request);
+				await agentRoutes.auth.verifyAgentScope(token, AGENT_SCOPES.SHOPPING);
+				const turn = shoppingConversationTurnSchema.parse(request.body);
+				const shopping = await resolveShopping();
+				return shopping.advance(turn);
+			},
+		);
+	}
+
+	if (agentRoutes.chat !== undefined) {
+		const resolveChat = agentRoutes.chat;
+		app.post(
+			"/v1/agent/chat",
+			{
+				schema: {
+					body: AgentChatRequestSchema,
+				},
+			},
+			async (request) => {
+				const token = requireAgentToken(request);
+				await agentRoutes.auth.verifyAgentScope(token, AGENT_SCOPES.DISCOVERY);
+				const body = AgentChatRequestSchema.parse(request.body);
+				const discovery = resolveChat();
+				const intent = await discovery.invoke(
+					{ message: body.message },
+					{ sessionId: body.sessionId },
+				);
+				return { status: "success", intent };
+			},
+		);
+	}
+
+	if (agentRoutes.catalog !== undefined) {
+		app.post(
+			"/v1/agent/catalog/search",
+			{
+				schema: {
+					body: CatalogSearchRequestSchema,
+				},
+			},
+			async (request) => {
+				const token = requireAgentToken(request);
+				await agentRoutes.auth.verifyAgentScope(token, AGENT_SCOPES.SEARCH);
+				const body = CatalogSearchRequestSchema.parse(request.body);
+				return agentRoutes.catalog?.search(body);
+			},
+		);
+	}
+
+	if (agentRoutes.ranking !== undefined) {
+		const resolveRanking = agentRoutes.ranking;
+		app.post(
+			"/v1/agent/products/rank",
+			{
+				schema: {
+					body: ProductRankingRequestSchema,
+				},
+			},
+			async (request, reply) => {
+				const token = requireAgentToken(request);
+				await agentRoutes.auth.verifyAgentScope(token, AGENT_SCOPES.SEARCH);
+				const body = ProductRankingRequestSchema.parse(request.body);
+				const ranking = resolveRanking();
+				const result = await ranking.rankAndPersist({
+					sessionId: body.sessionId,
+					query: body.query,
+					topK: body.topK,
+					products: body.products,
+				});
+				return reply.code(200).send({
+					sessionId: result.sessionId,
+					normalizedCurrency: result.normalizedCurrency,
+					results: result.results,
+					count: result.results.length,
+					persisted: result.persisted,
+				});
+			},
+		);
+	}
 }
